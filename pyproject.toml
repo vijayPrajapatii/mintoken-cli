@@ -1,0 +1,45 @@
+[project]
+name = "mintoken"
+version = "0.1.0"
+description = "Local-proxy CLI for mintoken — sit between Claude Code / Codex and the upstream LLM, dedupe + truncate context, save 40-70% on long agent sessions."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Mintoken", email = "hello.mintoken@gmail.com" },
+]
+keywords = ["llm", "proxy", "compression", "claude-code", "codex", "agents"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development",
+]
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "httpx>=0.27",
+    "tiktoken>=0.7",
+    "typer>=0.12",
+    "rich>=13.7",
+]
+
+[project.urls]
+Homepage = "https://mintoken.dev"
+Documentation = "https://mintoken.dev/docs/cli"
+Repository = "https://github.com/vijayPrajapatii/mintoken-cli"
+Issues = "https://github.com/vijayPrajapatii/mintoken-cli/issues"
+
+[project.scripts]
+mintoken = "mintoken_cli.cli:app"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
