@@ -35,11 +35,45 @@ from typing import Any
 import httpx
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
+from rich.console import Console
 
 from .compressor import compress, CompressionMetrics
 from .telemetry import fire as fire_telemetry
 
 logger = logging.getLogger("mintoken_cli.proxy")
+_console = Console(stderr=False, highlight=False)
+
+
+def _log_request_line(endpoint_label: str, metrics: CompressionMetrics) -> None:
+    """Print a one-line per-request status to the proxy's stdout.
+
+    Without this, the user sees a silent terminal after `mintoken proxy`
+    starts and has no signal that requests are flowing through. We print
+    a single line per forwarded request: endpoint, before/after token
+    counts, and either the savings or the reason compression was skipped.
+    """
+    before = metrics.tokens_before
+    after = metrics.tokens_after
+    saved = metrics.tokens_saved
+    if metrics.skipped_reason:
+        _console.print(
+            f"[dim]→[/dim] [cyan]{endpoint_label}[/cyan]   "
+            f"[dim]ctx[/dim] {before:,} [dim]→ skipped:[/dim] [yellow]{metrics.skipped_reason}[/yellow]"
+        )
+    elif saved > 0:
+        pct = (saved / before * 100) if before else 0
+        _console.print(
+            f"[green]✓[/green] [cyan]{endpoint_label}[/cyan]   "
+            f"[dim]ctx[/dim] {before:,} → {after:,}   "
+            f"[bold green]saved {saved:,} tokens ({pct:.1f}%)[/bold green]"
+        )
+    else:
+        # Compression engaged but found nothing to dedupe/truncate.
+        # Common for single-turn agent runs (no duplicate tool_results yet).
+        _console.print(
+            f"[dim]→[/dim] [cyan]{endpoint_label}[/cyan]   "
+            f"[dim]ctx[/dim] {before:,} [dim](no savings — single turn or short tool results)[/dim]"
+        )
 
 
 # --- Config injected at app build time ------------------------------------
@@ -188,6 +222,7 @@ async def _proxy_request(
         endpoint=endpoint_label,
     )
     forward_payload = json.dumps(new_body).encode("utf-8")
+    _log_request_line(endpoint_label, metrics)
 
     # Build upstream request
     upstream_url = f"{upstream_base}{upstream_path}"
