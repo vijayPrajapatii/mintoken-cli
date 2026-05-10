@@ -1,6 +1,6 @@
 [project]
 name = "mintoken"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local-proxy CLI for mintoken — sit between Claude Code / Codex and the upstream LLM, dedupe + truncate context, save 40-70% on long agent sessions."
 readme = "README.md"
 requires-python = ">=3.10"

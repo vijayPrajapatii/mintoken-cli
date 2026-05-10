@@ -109,6 +109,22 @@ mintoken proxy [OPTIONS]
 
 Aggressive saves the most but compresses content the model might still need. Light is conservative. Standard is the production default and is what we'd recommend for nearly everyone.
 
+## How it works (v0.2+)
+
+Starting in v0.2.0, the CLI is a thin client that delegates compression to mintoken's hosted API. Two reasons: it lets us ship algorithm improvements instantly to every user without a `pip install --upgrade`, and it unlocks Tier 2 model-based summarization (Pro plan) which can't run locally.
+
+```
+Claude Code / Codex
+    ↓ POST localhost:8788/v1/messages
+mintoken local proxy
+    ├─→ POST api.mintoken.dev/v1/cli/compress-context  (auth: mt_live_…)
+    │     ← compressed body + savings metrics
+    ↓ forward to upstream
+api.anthropic.com / api.openai.com
+```
+
+If `api.mintoken.dev` is unreachable or your key is invalid, the proxy forwards the original body untouched — your request always completes.
+
 ## What gets compressed
 
 **Dedupe** — when the same tool_result content appears multiple times in older turns (e.g., your agent re-reads the same file 3x), the earliest copies are replaced with a small back-reference. Only the latest occurrence stays verbatim.
@@ -134,14 +150,17 @@ x-mintoken-cli-tokens-after:  2947
 x-mintoken-cli-tokens-saved:  6080
 ```
 
-You can also visit your dashboard at <https://mintoken.dev/dashboard> — savings flow there in real time (provided you've set `--key`).
+If something went wrong, an `x-mintoken-cli-skipped` header tells you why (`auth_failed`, `quota_exceeded`, `cloud_unreachable`, `below_threshold`, `no_savings`, etc.).
+
+You can also visit your dashboard at <https://mintoken.dev/dashboard> — savings flow there in real time.
 
 ## Privacy
 
-- Auth tokens (OAuth or API key) are forwarded **unchanged** through localhost. They never leave your machine.
-- Request bodies are compressed locally, in memory. We never log or store prompts.
-- The only thing that goes to `api.mintoken.dev` is a small metric record per request: model name, token counts, duration. No content. No headers. No prompts.
-- If you don't set `--key`, no telemetry is sent at all — fully local mode.
+- **What stays on your machine:** your upstream provider auth token (Anthropic OAuth, OpenAI API key). The proxy forwards it unchanged to the real provider.
+- **What goes to api.mintoken.dev:** the request body — `messages`, `model`, tool definitions. Sent over HTTPS, processed in memory, never logged or stored. We persist token counts + metadata only (for your dashboard).
+- **What we never see:** your provider auth token, any response from the upstream, anything outside the request body.
+
+If your environment requires content not to leave your machine at all (regulated industries, defense, healthcare), email <hello.mintoken@gmail.com> about the self-hosted Enterprise tier.
 
 ## License
 

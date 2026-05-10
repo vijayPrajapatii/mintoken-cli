@@ -56,6 +56,17 @@ def proxy(
     persisted = cfg_mod.load()
     mt_key = cfg_mod.resolve_key(key)
 
+    # Login is mandatory in v0.2+ — compression happens server-side and
+    # requires an mt_live_ key to authenticate. If no key, point the user
+    # at `mintoken login` and refuse to start.
+    if not mt_key:
+        console.print(
+            "[red]✗[/red] no mintoken key found.\n"
+            "  Get a free key at [cyan]https://mintoken.dev/signup[/cyan] "
+            "then run [cyan]mintoken login --key mt_live_...[/cyan]"
+        )
+        raise typer.Exit(code=1)
+
     proxy_cfg = ProxyConfig(
         mintoken_key=mt_key,
         anthropic_upstream=anthropic_upstream or persisted["anthropic_upstream"],
@@ -63,7 +74,7 @@ def proxy(
         level=level or persisted["level"],
     )
 
-    masked_key = (mt_key[:12] + "…") if mt_key else "(none — local-only mode)"
+    masked_key = mt_key[:12] + "…"
     banner = Text()
     banner.append("mintoken-cli ", style="bold orange3")
     banner.append(f"v{__version__}\n", style="dim")

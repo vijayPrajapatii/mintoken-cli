@@ -168,8 +168,17 @@ async def _proxy_request(
             request, raw_body, cfg, upstream_base, upstream_path, shape, endpoint_label
         )
 
-    # Compress
-    new_body, metrics = compress(body, shape=shape, level=cfg.level)
+    # Compress via mintoken cloud (api.mintoken.dev/v1/cli/compress-context).
+    # If the cloud is unreachable, errors, or the user's key is missing,
+    # `compress` returns the original body untouched with a skipped_reason
+    # set on the metrics — the request still completes.
+    new_body, metrics = await compress(
+        body,
+        shape=shape,
+        level=cfg.level,
+        mintoken_key=cfg.mintoken_key,
+        endpoint=endpoint_label,
+    )
     forward_payload = json.dumps(new_body).encode("utf-8")
 
     # Build upstream request
