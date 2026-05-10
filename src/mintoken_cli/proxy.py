@@ -78,8 +78,16 @@ _STRIP_REQUEST_HEADERS = {
     "upgrade",
 }
 
+# Response headers we drop before returning to the client.
+# - content-length: we may rewrite the body, original length lies
+# - transfer-encoding/connection/keep-alive: hop-by-hop, would confuse the client
+# - content-encoding: httpx auto-decompresses r.content for us in the buffered
+#   path, so the bytes we return are already plain. Forwarding the original
+#   "content-encoding: gzip" causes Claude Code / Codex to try gunzip-ing
+#   already-decompressed bytes → ZlibError on every request.
 _STRIP_RESPONSE_HEADERS = {
     "content-length",
+    "content-encoding",
     "transfer-encoding",
     "connection",
     "keep-alive",
